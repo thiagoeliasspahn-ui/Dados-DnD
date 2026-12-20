@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1410">
+<title>Tirador de dados D&amp;D</title>
+<style>
+:root{--bg:#1b1410;--panel:#2a1f19;--panel2:#352820;--accent:#c9a227;--text:#f3e9d2;--muted:#a8967d;--crit:#5a9e6f;--fail:#b94a3c;--border:#4d3b2d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100vh;padding:16px 14px 32px;max-width:480px;margin:0 auto}
+h1{font-size:1.35rem;text-align:center;color:var(--accent);margin:6px 0 16px;letter-spacing:.5px}
+.card{background:var(--panel);border:1px solid #3d2e24;border-radius:14px;padding:14px;margin-bottom:14px}
+.label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--muted);font-size:.9rem}
+button{font-family:inherit;cursor:pointer}
+.dice-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.die-btn{background:var(--panel2);color:var(--text);border:2px solid transparent;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:600;transition:.15s}
+.die-btn.active{border-color:var(--accent);color:var(--accent);background:#4a3626}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:10px;border:none;background:var(--panel2);color:var(--text);font-size:1.4rem}
+.stepper input{width:68px;height:44px;text-align:center;font-size:1.15rem;border-radius:10px;border:1px solid var(--border);background:#1f1612;color:var(--text);-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sep{height:1px;background:var(--border);margin:14px 0}
+.bonus{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #3a2b21}
+.bonus:last-child{border-bottom:none}
+.bonus label{flex:1;display:flex;align-items:center;gap:10px;font-size:1rem;cursor:pointer}
+.bonus input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.bonus .val{font-weight:700;min-width:44px;text-align:right;color:var(--muted)}
+.bonus.on .val{color:var(--accent)}
+.bonus.on span{color:var(--text)}
+.bonus:not(.on) span{color:var(--muted);text-decoration:line-through}
+.del{background:none;border:none;color:var(--muted);font-size:1.1rem;padding:6px;width:34px;height:34px}
+.del:active{color:var(--fail)}
+.add-bonus{display:grid;grid-template-columns:1fr 84px;gap:8px;margin-top:12px}
+.add-bonus input{height:44px;border-radius:10px;border:1px solid var(--border);background:#1f1612;color:var(--text);padding:0 12px;font-size:1rem;min-width:0}
+.add-bonus button{grid-column:1 / -1;height:44px;border-radius:10px;border:none;background:var(--panel2);color:var(--accent);font-weight:600;font-size:1rem}
+.total-mod{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);font-size:1rem}
+.total-mod strong{font-size:1.3rem;color:var(--accent)}
+.roll{width:100%;height:60px;border-radius:14px;border:none;background:linear-gradient(135deg,#d4ad3a,#a8821c);color:#1b1410;font-size:1.25rem;font-weight:800;letter-spacing:.5px;box-shadow:0 6px 18px rgba(201,162,39,.25);margin-bottom:14px}
+.roll:active{transform:scale(.98)}
+.result{text-align:center;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.result .placeholder{color:var(--muted)}
+.result .label{margin-bottom:2px}
+.total{font-size:3.6rem;font-weight:800;line-height:1.1;color:var(--accent)}
+.dice{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 8px}
+.die{min-width:44px;height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#1f1612;border:2px solid var(--border);font-weight:700;font-size:1.15rem;animation:pop .35s ease-out}
+.die.crit-hi{border-color:var(--crit);color:#9be0b1;box-shadow:0 0 12px rgba(90,158,111,.5)}
+.die.crit-lo{border-color:var(--fail);color:#ef9a8d;box-shadow:0 0 12px rgba(185,74,60,.5)}
+.breakdown{color:var(--muted);font-size:.95rem}
+.crit-msg{font-weight:700;margin-top:6px;font-size:.95rem}
+.crit-msg.hi{color:#9be0b1}.crit-msg.lo{color:#ef9a8d}
+@keyframes pop{0%{transform:scale(.4) rotate(-20deg);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.result.rolling .total{animation:pop .3s ease-out}
+#history{list-style:none;max-height:260px;overflow-y:auto}
+#history li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #3a2b21;font-size:.95rem}
+#history li:last-child{border-bottom:none}
+#history .h-label{color:var(--muted);min-width:64px}
+#history .h-rolls{flex:1;color:var(--muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#history .h-total{font-weight:700;color:var(--accent);font-size:1.05rem}
+.small{background:var(--panel2);color:var(--muted);border:none;border-radius:8px;padding:7px 12px;font-size:.85rem}
+</style>
+</head>
+<body>
+
+<h1>🎲 Tirador de Mazmorra</h1>
+
+<div class="card">
+  <div class="label">Tipo de dado</div>
+  <div class="dice-grid" id="dice"></div>
+
+  <div class="sep"></div>
+
+  <div class="row">
+    <div class="label" style="margin:0">Cantidad</div>
+    <div class="stepper">
+      <button id="qMinus" aria-label="Menos dados">−</button>
+      <input id="qty" type="number" inputmode="numeric" min="1" max="20" value="1">
+      <button id="qPlus" aria-label="Más dados">+</button>
+    </div>
+  </div>
+</div>
+
+<button class="roll" id="rollBtn">TIRAR DADOS</button>
+
+<div class="card result" id="result">
+  <div class="placeholder">Elige el dado, la cantidad y pulsa Tirar</div>
+</div>
+
+<div class="card">
+  <div class="label">Bonificaciones</div>
+  <div id="bonusList"></div>
+
+  <form class="add-bonus" id="bonusForm" autocomplete="off">
+    <input id="bName" placeholder="Nombre (ej. Fuerza)" maxlength="20">
+    <input id="bValue" type="number" inputmode="numeric" placeholder="+3">
+    <button type="submit">Añadir bonificación</button>
+  </form>
+
+  <div class="sep"></div>
+
+  <div class="row">
+    <div class="label" style="margin:0">Ajuste manual</div>
+    <div class="stepper">
+      <button id="mMinus" aria-label="Restar">−</button>
+      <input id="manual" type="number" inputmode="numeric" value="0">
+      <button id="mPlus" aria-label="Sumar">+</button>
+    </div>
+  </div>
+
+  <div class="row total-mod">
+    <span>Modificador total</span>
+    <strong id="modTotal">+0</strong>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="margin-bottom:8px">
+    <div class="label" style="margin:0">Historial</div>
+    <button class="small" id="clearHist">Borrar</button>
+  </div>
+  <ul id="history"></ul>
+  <div class="muted" id="emptyHist">Sin tiradas todavía.</div>
+</div>
+
+<script>
+const DICE = [4, 6, 8, 10, 12, 20, 100];
+const STORAGE_KEY = 'dnd-dados-bonificaciones';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n >= 0 ? '+' : '') + n;
+
+const state = {
+  sides: 20,
+  qty: 1,
+  manual: 0,
+  bonuses: loadBonuses(),
+  history: []
+};
+
+function loadBonuses(){
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch(e){ return []; }
+}
+function saveBonuses(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.bonuses)); } catch(e){}
+}
+
+// Tirada imparcial usando el generador criptográfico del dispositivo
+function rollDie(sides){
+  const max = Math.floor(0xFFFFFFFF / sides) * sides;
+  const a = new Uint32Array(1);
+  do { crypto.getRandomValues(a); } while (a[0] >= max);
+  return (a[0] % sides) + 1;
+}
+
+function currentMod(){
+  const bonusSum = state.bonuses.reduce((acc, b) => acc + (b.active ? b.value : 0), 0);
+  return state.manual + bonusSum;
+}
+
+function renderDice(){
+  $('dice').innerHTML = DICE.map(d =>
+    `<button class="die-btn ${d === state.sides ? 'active' : ''}" data-sides="${d}">d${d}</button>`
+  ).join('');
+}
+
+function renderQty(){
+  $('qty').value = state.qty;
+}
+
+function updateMod(){
+  $('modTotal').textContent = fmt(currentMod());
+}
+
+function renderBonuses(){
+  const list = $('bonusList');
+  if (!state.bonuses.length){
+    list.innerHTML = '<p class="muted">Aún no tienes bonificaciones. Añade una abajo y actívala cuando quieras sumarla.</p>';
+  } else {
+    list.innerHTML = state.bonuses.map(b => `
+      <div class="bonus ${b.active ? 'on' : ''}">
+        <label>
+          <input type="checkbox" data-toggle="${b.id}" ${b.active ? 'checked' : ''}>
+          <span>${esc(b.name)}</span>
+        </label>
+        <span class="val">${fmt(b.value)}</span>
+        <button class="del" data-del="${b.id}" aria-label="Eliminar ${esc(b.name)}">✕</button>
+      </div>`).join('');
+  }
+  updateMod();
+}
+
+function renderResult(e){
+  const dice = e.rolls.map(r => {
+    let cls = 'die';
+    if (e.sides === 20 && r === 20) cls += ' crit-hi';
+    if (e.sides === 20 && r === 1) cls += ' crit-lo';
+    return `<span class="${cls}">${r}</span>`;
+  }).join('');
+
+  let msg = '';
+  if (e.sides === 20 && e.rolls.length === 1){
+    if (e.rolls[0] === 20) msg = '<div class="crit-msg hi">¡Crítico natural!</div>';
+    if (e.rolls[0] === 1) msg = '<div class="crit-msg lo">¡Pifia!</div>';
+  }
+
+  const parts = e.rolls.length > 1 ? `${e.rolls.join(' + ')} = ${e.sum}` : `${e.sum}`;
+  const modPart = e.mod ? ` ${e.mod > 0 ? '+' : '−'} ${Math.abs(e.mod)}` : '';
+
+  const box = $('result');
+  box.classList.remove('rolling');
+  void box.offsetWidth;
+  box.classList.add('rolling');
+  box.innerHTML = `
+    <div class="label">${e.rolls.length}d${e.sides}${e.mod ? ' ' + fmt(e.mod) : ''}</div>
+    <div class="total">${e.total}</div>
+    <div class="dice">${dice}</div>
+    <div class="breakdown">${parts}${modPart} = <strong>${e.total}</strong></div>
+    ${msg}`;
+}
+
+function renderHistory(){
+  const ul = $('history');
+  $('emptyHist').style.display = state.history.length ? 'none' : 'block';
+  ul.innerHTML = state.history.map(e => `
+    <li>
+      <span class="h-label">${e.rolls.length}d${e.sides}</span>
+      <span class="h-rolls">[${e.rolls.join(', ')}]${e.mod ? ' ' + fmt(e.mod) : ''}</span>
+      <span class="h-total">${e.total}</span>
+    </li>`).join('');
+}
+
+function roll(){
+  const rolls = [];
+  for (let i = 0; i < state.qty; i++) rolls.push(rollDie(state.sides));
+  const sum = rolls.reduce((a, b) => a + b, 0);
+  const mod = currentMod();
+  const entry = { sides: state.sides, rolls, sum, mod, total: sum + mod };
+  state.history.unshift(entry);
+  state.history = state.history.slice(0, 30);
+  renderResult(entry);
+  renderHistory();
+}
+
+function setQty(n){
+  n = parseInt(n, 10);
+  if (isNaN(n)) n = 1;
+  state.qty = Math.min(20, Math.max(1, n));
+  renderQty();
+}
+
+function setManual(n){
+  n = parseInt(n, 10);
+  if (isNaN(n)) n = 0;
+  state.manual = Math.min(99, Math.max(-99, n));
+  $('manual').value = state.manual;
+  updateMod();
+}
+
+// Eventos
+$('dice').addEventListener('click', e => {
+  const btn = e.target.closest('[data-sides]');
+  if (!btn) return;
+  state.sides = Number(btn.dataset.sides);
+  renderDice();
+});
+
+$('qMinus').onclick = () => setQty(state.qty - 1);
+$('qPlus').onclick = () => setQty(state.qty + 1);
+$('qty').addEventListener('change', e => setQty(e.target.value));
+
+$('mMinus').onclick = () => setManual(state.manual - 1);
+$('mPlus').onclick = () => setManual(state.manual + 1);
+$('manual').addEventListener('change', e => setManual(e.target.value));
+
+$('bonusForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('bName').value.trim();
+  const value = parseInt($('bValue').value, 10);
+  if (!name || isNaN(value)) return;
+  state.bonuses.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    name,
+    value,
+    active: true
+  });
+  saveBonuses();
+  $('bName').value = '';
+  $('bValue').value = '';
+  renderBonuses();
+});
+
+$('bonusList').addEventListener('change', e => {
+  const id = e.target.dataset.toggle;
+  if (!id) return;
+  const b = state.bonuses.find(x => x.id === id);
+  if (b) b.active = e.target.checked;
+  saveBonuses();
+  renderBonuses();
+});
+
+$('bonusList').addEventListener('click', e => {
+  const id = e.target.closest('[data-del]')?.dataset.del;
+  if (!id) return;
+  state.bonuses = state.bonuses.filter(x => x.id !== id);
+  saveBonuses();
+  renderBonuses();
+});
+
+$('rollBtn').onclick = roll;
+
+$('clearHist').onclick = () => {
+  state.history = [];
+  renderHistory();
+};
+
+// Inicio
+renderDice();
+renderQty();
+$('manual').value = 0;
+renderBonuses();
+renderHistory();
+</script>
+</body>
+</html>
