@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b1410">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Tirador de dados D&amp;D</title>
 <style>
 :root{--bg:#1b1410;--panel:#2a1f19;--panel2:#352820;--accent:#c9a227;--text:#f3e9d2;--muted:#a8967d;--crit:#5a9e6f;--fail:#b94a3c;--border:#4d3b2d}
@@ -324,6 +328,14 @@ renderQty();
 $('manual').value = 0;
 renderBonuses();
 renderHistory();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .catch(error => console.error('No se pudo registrar el Service Worker:', error));
+  });
+}
 </script>
 </body>
 </html>
